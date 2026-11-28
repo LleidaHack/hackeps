@@ -6,6 +6,7 @@ export default function ChallengeChoice({ team }) {
   const [data, setData] = useState(null);
   const [selected, setSelected] = useState("");
   const [prize, setPrize] = useState(false);
+  const [mlh, setMlh] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const dirty = useRef(false);
@@ -27,6 +28,7 @@ export default function ChallengeChoice({ team }) {
       if (!dirty.current) {
         setSelected(result.choice || "");
         setPrize(Boolean(result.ribo_prize));
+        setMlh(Boolean(result.mlh));
       }
     }
     void refresh();
@@ -44,7 +46,12 @@ export default function ChallengeChoice({ team }) {
       Url: endpoint,
       Method: "PUT",
       hasUserauth: true,
-      Body: { challenge: selected, ribo_prize: prize, version: data.version },
+      Body: {
+        challenge: selected,
+        ribo_prize: prize,
+        ...("mlh" in data ? { mlh } : {}),
+        version: data.version,
+      },
     });
     if (result?.errCode) {
       setError(
@@ -56,6 +63,7 @@ export default function ChallengeChoice({ team }) {
       if (latest && !latest.errCode) {
         setData(latest);
         setPrize(Boolean(latest.ribo_prize));
+        setMlh(Boolean(latest.mlh));
         setSelected(latest.choice || "");
         dirty.current = false;
       }
@@ -63,6 +71,7 @@ export default function ChallengeChoice({ team }) {
       setData(result);
       setSelected(result.choice);
       setPrize(Boolean(result.ribo_prize));
+      setMlh(Boolean(result.mlh));
       dirty.current = false;
     }
     setBusy(false);
@@ -123,6 +132,20 @@ export default function ChallengeChoice({ team }) {
               />
               <span>Volem participar al premi Josep Maria Ribó</span>
             </label>
+            {"mlh" in data && (
+              <label className="team-prize-choice">
+                <input
+                  type="checkbox"
+                  checked={mlh}
+                  disabled={busy}
+                  onChange={(event) => {
+                    setMlh(event.target.checked);
+                    dirty.current = true;
+                  }}
+                />
+                <span>També fem el repte de MLH</span>
+              </label>
+            )}
             {data.open && (
               <button
                 type="submit"
@@ -130,7 +153,8 @@ export default function ChallengeChoice({ team }) {
                   busy ||
                   !selected ||
                   (selected === data.choice &&
-                    prize === Boolean(data.ribo_prize))
+                    prize === Boolean(data.ribo_prize) &&
+                    mlh === Boolean(data.mlh))
                 }
               >
                 {busy ? "Desant…" : "Desar elecció de l’equip"}

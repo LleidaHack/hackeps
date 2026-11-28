@@ -15,6 +15,7 @@ const state = {
   published: true,
   open: true,
   choice: null,
+  mlh: false,
   version: 0,
   challenges: [
     { id: "one", title: "Challenge One" },
@@ -81,7 +82,7 @@ test("saving uses the shared team version and updates the selected choice", asyn
     expect.objectContaining({
       Url: "/operations/2/teams/4/challenge-vote",
       Method: "PUT",
-      Body: { challenge: "one", ribo_prize: false, version: 0 },
+      Body: { challenge: "one", ribo_prize: false, mlh: false, version: 0 },
     }),
   );
 });
@@ -133,7 +134,36 @@ test("members can change just the prize choice on their existing challenge", asy
   expect(checkbox).toBeChecked();
   expect(fetchPlus).toHaveBeenLastCalledWith(
     expect.objectContaining({
-      Body: { challenge: "one", ribo_prize: true, version: 1 },
+      Body: { challenge: "one", ribo_prize: true, mlh: false, version: 1 },
     }),
   );
+});
+
+test("members can also sign up for the MLH challenge", async () => {
+  fetchPlus
+    .mockResolvedValueOnce({ ...state, choice: "two", version: 3, mlh: false })
+    .mockResolvedValueOnce({ ...state, choice: "two", version: 4, mlh: true });
+  render(<ChallengeChoice team={team} />);
+  const checkbox = await screen.findByRole("checkbox", { name: /MLH/ });
+  expect(checkbox).not.toBeChecked();
+  fireEvent.click(checkbox);
+  fireEvent.click(
+    screen.getByRole("button", { name: "Desar elecció de l’equip" }),
+  );
+  await waitFor(() => expect(screen.getByRole("button")).toBeDisabled());
+  expect(checkbox).toBeChecked();
+  expect(fetchPlus).toHaveBeenLastCalledWith(
+    expect.objectContaining({
+      Method: "PUT",
+      Body: { challenge: "two", ribo_prize: false, mlh: true, version: 3 },
+    }),
+  );
+});
+
+test("hides the MLH checkbox until the backend supports it", async () => {
+  const { mlh, ...legacy } = state;
+  fetchPlus.mockResolvedValue(legacy);
+  render(<ChallengeChoice team={team} />);
+  await screen.findByRole("combobox");
+  expect(screen.queryByRole("checkbox", { name: /MLH/ })).toBeNull();
 });
